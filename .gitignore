@@ -1,0 +1,23 @@
+ewok/
+.venv/
+.env
+*.db
+*.db-wal
+*.db-shm
+__pycache__/
+.pytest_cache/
+dist/
+*.egg-info
+
+# Internal specs, planning notes and local reports only.
+# Keep README.md, SKILL.md, DECISIONS.md and public docs eligible.
+PRD.md
+CQ_AUDIT.md
+/docs/internal/
+/notes/
+/reports/
+/scratch/
+/handoffs/
+*.local.md
+.env.*
+!.env.example

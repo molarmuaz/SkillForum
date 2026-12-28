@@ -1,0 +1,47 @@
+# Solo / demo preset. Low friction for one developer on a laptop.
+# Point SKILLFORUM_CONFIG at this file. Still requires SKILLFORUM_API_KEY_PEPPER.
+
+[server]
+default_search_limit = 5
+max_search_limit = 0
+expose_author_on_reads = false
+
+[policy]
+auto_hide = false
+sandbox_required = false
+require_approval = false
+key_namespace = "skf"
+
+user_vote_weight = 1.0
+test_vote_weight = 1.0
+agent_self_weight = 0.25
+
+ranking_mode = "bayesian"
+prior_alpha = 2.0
+prior_beta = 2.0
+relevance_weight = 0.65
+trust_weight = 0.35
+recent_outcomes_window = 10
+
+[search]
+fts_max_terms = 16
+fts_max_term_chars = 64
+bm25_title_weight = 4.0
+bm25_description_weight = 1.0
+bm25_keywords_weight = 3.0
+bm25_services_weight = 1.5
+semantic_search = false
+max_problem_statement_chars = 2000
+
+[validation]
+scrub_pii = false
+allowed_emails = []
+max_title_chars = 120
+max_description_chars = 500
+max_steps_chars = 4000
+max_note_chars = 280
+max_keywords = 12
+max_keyword_chars = 40
+max_services = 10
+max_service_chars = 40
+max_inline_notes = 3
