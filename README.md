@@ -230,7 +230,9 @@ Pair it with **`SKILL.md`** so agents know *when* to invoke `search_skills`, exp
 
 SkillForum defaults to **Bayesian-smoothed trust** blended with normalized SQLite FTS5 **BM25** (with Porter stemming):
 
-$$\text{trust} = \frac{W_{\text{worked}} + \alpha}{W_{\text{worked}} + W_{\text{skill\_wrong}} + \alpha + \beta}$$
+$$
+\text{trust} = \frac{W_{\text{worked}} + \alpha}{W_{\text{worked}} + W_{\text{skill\_wrong}} + \alpha + \beta}
+$$
 
 With neutral priors ($\alpha = 2, \beta = 2$):
 
