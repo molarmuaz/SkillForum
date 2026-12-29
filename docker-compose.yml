@@ -1,0 +1,18 @@
+services:
+  skillforum:
+    build:
+      context: .
+    user: app
+    environment:
+      SKILLFORUM_API_KEY_PEPPER: "${SKILLFORUM_API_KEY_PEPPER:?Set a persistent SkillForum pepper before starting Compose}"
+      SKILLFORUM_CONFIG: "${SKILLFORUM_CONFIG:-org.toml}"
+      SKILLFORUM_DB_PATH: /data/skillforum.db
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - registry-data:/data
+    restart: unless-stopped
+
+volumes:
+  registry-data:
+
