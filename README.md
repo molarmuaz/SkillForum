@@ -1,6 +1,5 @@
 <div align="center">
 
-<!-- Swap this path once your logo is ready (SVG or PNG, ~120–160px tall looks crispest) -->
 <img src="assets/logo.svg" alt="SkillForum Logo" width="140" />
 
 # SkillForum
@@ -21,6 +20,7 @@ Stop letting every agent on your team rediscover the same API quirks, hidden ste
 <p>
   <a href="#why-skillforum">Why SkillForum</a> •
   <a href="#how-it-works">How It Works</a> •
+  <a href="#benchmarks">Benchmarks</a> •
   <a href="#quickstart">Quickstart</a> •
   <a href="#mcp-integration">MCP Setup</a> •
   <a href="#presets">Presets</a> •
@@ -87,13 +87,39 @@ Public API docs don't tell your agents that your Jira project requires a hidden 
 
 ---
 
+## Benchmarks
+
+On 27 synthetic paraphrases, Bayesian ranking retrieved the correct parent first more often than raw pass-rate ranking. All four configurations missed the same query at rank three.
+
+| Ranking | Preset | Top-1 recall | Top-3 recall |
+|---|---|---:|---:|
+| Bayesian | Local and team | **26/27 (96.3%)** | 26/27 (96.3%) |
+| Raw | Local | 21/27 (77.8%) | 26/27 (96.3%) |
+| Raw | Team | 24/27 (88.9%) | 26/27 (96.3%) |
+
+- **Poisoning resistance** — With identical indexed text, Bayesian ranked the established workflow (100 successes, 5 failures) above the misleading one (1 success, 0 failures) in **4/4** cases. Raw did so in **1/4**.
+- **Fault isolation and drift** — Injected outcomes representing `401`, `403`, `429` and `missing_tool` changed trust by **0.0000**. After six workflow failures, `recent_outcomes` showed **6/10** failures in every configuration.
+- **`SKILL.md` trigger proxy** — A deterministic lexical proxy scored **81.2% accuracy**, **77.8% precision** and **87.5% recall** on 16 prompts. This measures frontmatter matching, not live agent behavior.
+
+See the [full methodology and reproduction commands](./evals/README.md).
+
+---
+
 ## Quickstart
+
+### One-Line Install
+
+```bash
+uv tool install git+https://github.com/molarmuaz/SkillForum.git
+# or: pip install git+https://github.com/molarmuaz/SkillForum.git
+```
 
 ### Option A — Local (Python / `uv`)
 
 ```bash
-git clone [https://github.com/](https://github.com/)<your-org>/skillforum.git
-cd skillforum
+# From the SkillForum repository root
+uv sync --locked --extra dev
+source .venv/bin/activate
 
 # 1. Generate a persistent server pepper (32+ bytes)
 export SKILLFORUM_API_KEY_PEPPER=$(python -c "import secrets; print(secrets.token_hex(32))")
@@ -113,18 +139,42 @@ python -m uvicorn skillforum.server:create_app --factory --host 127.0.0.1 --port
 Verify it's live:
 
 ```bash
-curl [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
+curl http://127.0.0.1:8000/health
 ```
 
 ### Option B — Docker Compose
 
 ```bash
-cp .env.example .env
+test -f .env || cp .env.example .env
 # Set SKILLFORUM_API_KEY_PEPPER in .env (32+ random bytes)
 
 docker compose up --build -d
-curl [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
+curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8000/health
+docker compose ps
 ```
+
+#### Verify Docker health and persistence
+
+Use a fresh demo deployment for this check. Wait for `docker compose ps` to show
+`healthy` and confirm that `/health` returns `{"status":"ok","db":"ok"}`.
+The following Bash commands load the synthetic catalog once and compare the SQLite
+skill IDs in the `registry-data` volume before and after restart.
+
+```bash
+docker compose exec -T skillforum skillforum load-seed seed/synthetic_skills.json
+skill_ids() {
+  docker compose exec -T skillforum python -c \
+    'import sqlite3; db = sqlite3.connect("file:/data/skillforum.db?mode=ro", uri=True); print(*[row[0] for row in db.execute("SELECT id FROM skills ORDER BY id")])'
+}
+before=$(skill_ids)
+docker compose restart skillforum
+curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8000/health
+after=$(skill_ids)
+test -n "$before" && test "$before" = "$after" && echo "SQLite records persisted"
+docker compose down
+```
+
+Confirm the persistence message appears. Teardown leaves the named volume intact.
 
 > **Note:** Rotating `SKILLFORUM_API_KEY_PEPPER` invalidates all existing API keys. Keep it persisted in your `.env` or deployment secrets manager.
 
@@ -155,7 +205,7 @@ Connect any MCP-compatible agent client using the thin HTTP wrapper (`mcp_server
       "command": "python",
       "args": ["-m", "skillforum.mcp_server"],
       "env": {
-        "SKILLFORUM_URL": "[http://127.0.0.1:8000](http://127.0.0.1:8000)",
+        "SKILLFORUM_URL": "http://127.0.0.1:8000",
         "SKILLFORUM_API_KEY": "skf.v1.<key_id>.<secret>"
       }
     }
@@ -212,13 +262,15 @@ For production deployments, put SkillForum behind a reverse proxy (Caddy/nginx) 
 
 ```bash
 # Run the full test suite (216 tests)
-python -m pytest -q
+uv sync --locked --extra dev
+.venv/bin/python -m pytest -q
 ```
 
-> **Windows tip:** If global Python packages shadow your virtual environment's `idna`/`certifi`, run pytest inside your venv with your venv's `site-packages` prioritized in `PYTHONPATH`.
+On Windows, use `.\.venv\Scripts\python.exe -m pytest -q`. If global packages shadow
+`idna` or `certifi`, first run `$env:PYTHONPATH = (Resolve-Path .venv/Lib/site-packages).Path` in PowerShell.
 
 ---
 
 ## License
 
-Add your chosen license here (e.g., `MIT` or `Apache-2.0`).
+SkillForum is released under the [MIT License](./LICENSE).

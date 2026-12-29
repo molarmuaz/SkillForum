@@ -1,7 +1,7 @@
 FROM python:3.13-slim AS build
 WORKDIR /opt/skillforum
 COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
-COPY pyproject.toml uv.lock ./
+COPY pyproject.toml uv.lock LICENSE ./
 RUN uv sync --frozen --no-dev --no-install-project --no-python-downloads
 COPY src/ src/
 RUN uv sync --frozen --no-dev --no-editable --no-python-downloads

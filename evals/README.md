@@ -1,13 +1,14 @@
 # SkillForum offline evaluation
 
-Run from the repository root using the existing virtual environment. No server process,
+Run from the repository root using the project's `.venv`. No server process,
 API key, production database, network request or language model is needed.
 
 ```powershell
-$env:PYTHONPATH = (Resolve-Path ewok/Lib/site-packages).Path
-.\ewok\Scripts\python.exe -B -m evals.runner
-.\ewok\Scripts\python.exe -B -m evals.trigger_eval
-.\ewok\Scripts\python.exe -B -m pytest -p no:cacheprovider
+uv sync --locked --extra dev
+$env:PYTHONPATH = (Resolve-Path .venv/Lib/site-packages).Path
+.\.venv\Scripts\python.exe -B -m evals.runner
+.\.venv\Scripts\python.exe -B -m evals.trigger_eval
+.\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider
 ```
 
 The runner prints the Markdown tables below. The second command prints each trigger

@@ -1,5 +1,5 @@
-ewok/
 .venv/
+venv/
 .env
 *.db
 *.db-wal

@@ -2,6 +2,7 @@
 name = "skillforum"
 version = "0.1.0"
 description = "Single-tenant intra-org procedural memory registry for AI agents"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
