@@ -13,7 +13,7 @@ from uuid import uuid4
 from skillforum import auth, db, policy, validate
 from skillforum.config import Settings
 from skillforum.schemas import (
-    ChildStub, ConflictCode, ConflictError, HideRequest, KeyCreate, KeyCreated, KeyView,
+    ChildStub, ConflictCode, ConflictError, GateError, HideRequest, KeyCreate, KeyCreated, KeyView,
     NoteCreate, Outcome, SearchRequest, SearchResponse, SkillPatch, SkillSubmit,
     SkillView, VerifierSource, VoteRequest, resolve_search_limit, select_inline_notes, utc_now,
 )
@@ -35,11 +35,19 @@ def _signals(conn: sqlite3.Connection, ids: Sequence[str]) -> dict[str, list[pol
 
 
 def load_seed(settings: Settings, skills: Sequence[SkillSubmit]) -> int:
-    """Local CLI only. Reject the entire synthetic batch if any entry fails."""
+    """Local CLI only. A seed:N reference names an earlier one-based row in this batch."""
     checked = [validate.validate_submit(settings, skill) for skill in skills]
+    references: dict[str, str] = {}
     with closing(db.connect(settings.db_path)) as conn, db.transaction(conn):
-        for skill in checked:
-            db.create_skill(conn, skill, author_caller_id="synthetic-seed")
+        for index, skill in enumerate(checked, start=1):
+            parent = skill.parent_skill_id
+            if parent and parent.startswith("seed:"):
+                if parent not in references:
+                    raise GateError("Seed parent must reference an earlier entry")
+                skill = skill.model_copy(update={"parent_skill_id": references[parent]})
+            references[f"seed:{index}"] = db.create_skill(
+                conn, skill, author_caller_id="synthetic-seed"
+            )
     return len(checked)
 
 

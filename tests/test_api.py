@@ -319,3 +319,18 @@ def test_cli_lifecycle_and_atomic_synthetic_seed(settings, capsys, tmp_path):
 def _create_key_from_cli(capsys):
     assert cli.main(["create-key", "--caller-id", "reader", "--role", "agent"]) == 0
     return {"Authorization": "Bearer " + json.loads(capsys.readouterr().out)["token"]}
+
+
+def test_seed_references_are_atomic_and_local_to_each_import(settings, tmp_path, capsys):
+    path = tmp_path / "synthetic.json"
+    for ref, status in (("seed:2", 1), ("seed:1", 0), ("seed:1", 0)):
+        child = _SKILL | {"title": "Variant", "parent_skill_id": ref}
+        path.write_text(json.dumps([_SKILL, child]), encoding="utf-8")
+        assert cli.main(["load-seed", str(path)]) == status
+        capsys.readouterr()
+    with closing(db.connect(settings.db_path)) as conn:
+        roots = conn.execute("SELECT id FROM skills WHERE parent_skill_id IS NULL").fetchall()
+        assert len(roots) == 2
+        for root in roots:
+            stub, = db.child_stubs(conn, root["id"])
+            assert stub.title == "Variant"
