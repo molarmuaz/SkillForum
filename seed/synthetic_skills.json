@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Block time off on a personal calendar",
+    "description": "Reserve an approved absence without sending invitations.",
+    "keywords": ["PTO", "casual leave", "time off", "vacation", "out of office"],
+    "services": ["calendar"],
+    "steps": "Confirm <START_DATE>, <END_DATE> and <TIME_ZONE>. Check the personal calendar for an existing absence over that range. If absent, call create_event with an exclusive end date and no attendees. Read the event back and verify the dates and busy status before reporting success.",
+    "side_effect_level": "non_idempotent"
+  },
+  {
+    "title": "Record leave on a shared coverage rota",
+    "parent_skill_id": "seed:1",
+    "description": "Use for an approved absence when the team also requires a duty handoff.",
+    "keywords": ["rota", "duty handoff", "coverage", "shift calendar"],
+    "services": ["calendar", "rota"],
+    "steps": "Verify the personal absence already exists and confirm the approved <BACKUP_ROLE>. Look up <SHIFT_ID> on the shared rota. If coverage is missing, call update_coverage with the approved role and read the shift back. Do not change the personal event.",
+    "side_effect_level": "non_idempotent"
+  },
+  {
+    "title": "Review an inventory discrepancy",
+    "description": "Compare the last physical count with recorded stock movements.",
+    "keywords": ["stock mismatch", "warehouse", "cycle count", "reconciliation"],
+    "services": ["inventory"],
+    "steps": "Read the last count for <ITEM_ID> at <SITE>. Sum receipts and shipments after the count in the same units. Compare expected and recorded quantities and report the difference without changing stock.",
+    "side_effect_level": "read_only"
+  },
+  {
+    "title": "Set a weekly digest preference",
+    "description": "Change the delivery cadence of an existing subscription.",
+    "keywords": ["newsletter", "email frequency", "subscription settings"],
+    "services": ["subscriptions"],
+    "steps": "Read <SUBSCRIPTION_ID> and confirm the requested weekly cadence. If the cadence differs, call update_preferences with only the cadence field. Read it back and verify the delivery channel is unchanged.",
+    "side_effect_level": "idempotent"
+  }
+]
