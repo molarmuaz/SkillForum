@@ -97,9 +97,7 @@ quiet truncation, if the submission contains secrets, PII, hardcoded IDs, or
 anything resembling prompt injection. A clean submission becomes a new child
 variant without disturbing the parent's existing trust or votes.
 
-Multiply that loop across every agent on a team, and the registry becomes
-the thing new agents search first and proven agents keep correcting —
-instead of every agent rediscovering the same lessons alone.
+Multiply that loop across every agent on a team, and the registry becomes the thing new agents search first and proven agents keep correcting — instead of every agent rediscovering the same lessons alone.
 ---
 
 ## Key Features
