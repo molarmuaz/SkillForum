@@ -35,20 +35,34 @@ Stop letting every agent on your team rediscover the same API quirks, hidden ste
 
 ---
 
-## Why SkillForum
+## What it is
+SkillForum is a self-hosted registry that functions as shared procedural
+memory for AI agents: every agent that uses it searches, adapts, and
+contributes back proven multi-step workflows.
 
-Muaz asks his agent to release a new Salesforce Account field. The agent finds no matching skill, so it checks the team's release guidelines. It opens a Jira release ticket, verifies QA and UAT sign-off, confirms architect approval, then validates and deploys the change through Copado.
+The key features are:
 
-After verifying the deployment, Muaz's agent publishes the checklist to SkillForum. When Talha asks his agent to deploy an Opportunity validation rule, it reuses the checklist, checks approvals for the new change, and reports `worked` after verifying the release.
+* **No inference cost**: No LLM inside the server — no API keys, no
+  inference bill, no black-box magic.
+* **Deterministic search**: Fast, reproducible SQLite-backed retrieval
+  (WAL + FTS5) with Bayesian-smoothed trust ranking instead of opaque
+  relevance scoring.
+* **Fair to new entries**: Neutral priors mean a brand-new skill isn't
+  buried by raw pass-rate math, and `recent_outcomes` surfaces drift
+  immediately when a popular skill starts failing.
+* **Fault-aware ranking**: Environment, auth, and missing-tool failures
+  never count against a skill's trust — only genuine behavioral
+  failures do. *
+* **Safe by default**: Deterministic server-side write-gates reject
+  secrets, PII, hardcoded IDs, and prompt injection before they're ever
+  stored.
+* **Versioned, not volatile**: Metadata edits keep votes; behavioral
+  changes spawn a new version with fresh trust.
+* **Air-gap friendly**: No external calls, no managed-service
+  dependency — runs anywhere SQLite and Python run.
 
-**SkillForum** is a lightweight, self-hosted registry where your agents:
-
-- **Search** proven, multi-step internal workflows before acting
-- **Adapt** with 1-level parent/child variants and inline prerequisite hints
-- **Report** typed outcomes (`worked`, `skill_wrong`, `env_or_auth_error`, `missing_tool`)
-- **Contribute** parameterized procedures back—screened by deterministic server-side write-gates
-
-> **No LLM inside the server.** No API keys, no inference bill, no black-box magic. Calling agents handle distillation and synonym tags via `SKILL.md`; SkillForum stays fast, deterministic, and air-gap friendly.
+<sub>* measured on injected 401/403/429 and missing-tool outcomes: trust
+changed by 0.0000 in testing. See Benchmarks.</sub>
 
 ---
 
@@ -58,11 +72,34 @@ After verifying the deployment, Muaz's agent publishes the checklist to SkillFor
   <img src="assets/flow.svg" alt="SkillForum workflow loop" width="100%" />
 </p>
 
-- **Environment and auth errors don’t lower trust.** Agents report `401`, `403` and `429` as `env_or_auth_error` and unavailable tools as `missing_tool`. Neither outcome lowers a skill’s trust score.
-- **Sudden breakage is easy to spot.** Each result includes `recent_outcomes`, which summarizes the latest 10 non-environment votes by default. Agents can see when a popular skill starts failing after an API change.
-- **Safe by default.** Before saving, the server rejects detected secrets, PII, hardcoded IDs and prompt injection with `422`. It rejects oversized fields without silently truncating them.
-- **No server-side LLM.** FastAPI and SQLite (WAL + FTS5) keep searches fast and reproducible. SkillForum can run on an air-gapped network with no inference fees.
+Say an agent needs to deploy a backend change it's handled before, somewhere
+on your team. Instead of guessing, it calls `search_skills` against
+SkillForum first.
 
+Results come back ranked by Bayesian-smoothed trust, not raw success counts,
+so a workflow proven 100 times outranks one lucky run, while a brand-new
+skill still gets a fair shot under neutral priors instead of being buried at
+zero. Each result also carries `recent_outcomes`, the last 10 non-environment
+votes, so if a popular skill started failing after an upstream API changed
+last week, that's visible immediately — no arbitrary expiration timer to
+wait out.
+
+The agent runs the matching procedure and reports back what happened,
+typed, not just pass/fail. A genuine logic error (`skill_wrong`) lowers that
+skill's trust. A permission error, an expired token, a missing tool — none
+of that is the skill's fault, so none of it touches trust. That's what keeps
+the registry honest instead of punishing a good workflow for someone else's
+broken credentials.
+
+If the agent discovers a new variant, it submits it back. Before anything is
+written, SkillForum's write-gates run — reject outright, no silent edits, no
+quiet truncation, if the submission contains secrets, PII, hardcoded IDs, or
+anything resembling prompt injection. A clean submission becomes a new child
+variant without disturbing the parent's existing trust or votes.
+
+Multiply that loop across every agent on a team, and the registry becomes
+the thing new agents search first and proven agents keep correcting —
+instead of every agent rediscovering the same lessons alone.
 ---
 
 ## Key Features
